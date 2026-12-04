@@ -1,0 +1,74 @@
+import React, { useState, useEffect } from 'react';
+import { View, Text, FlatList, StyleSheet } from 'react-native';
+
+const API_URL = 'https://jsonplaceholder.typicode.com/users';
+
+export default function App() {
+  const [users, setUsers] = useState([]); // fetched data
+    const [loading, setLoading] = useState(true); // loading status
+      const [error, setError] = useState(null); // error message
+
+        useEffect(() => {
+            // The effect callback can't be async itself, so define an async function inside it
+                const fetchUsers = async () => {
+                      try {
+                              const response = await fetch(API_URL); // GET is the default method
+
+                                      // fetch() doesn't throw on HTTP errors such as 404 or 500, so check manually
+                                              if (!response.ok) {
+                                                        throw new Error(`HTTP error: ${response.status}`);
+                                                                }
+
+                                                                        const data = await response.json();
+                                                                                setUsers(data);
+                                                                                      } catch (err) {
+                                                                                              setError(err.message);
+                                                                                                    } finally {
+                                                                                                            setLoading(false); // runs on both success and failure
+                                                                                                                  }
+                                                                                                                      };
+
+                                                                                                                          fetchUsers();
+                                                                                                                            }, []); // empty array: run once when the component mounts
+
+                                                                                                                              if (loading) {
+                                                                                                                                  return (
+                                                                                                                                        <View style={styles.center}>
+                                                                                                                                                <Text>Loading...</Text>
+                                                                                                                                                      </View>
+                                                                                                                                                          );
+                                                                                                                                                            }
+
+                                                                                                                                                              if (error) {
+                                                                                                                                                                  return (
+                                                                                                                                                                        <View style={styles.center}>
+                                                                                                                                                                                <Text>Something went wrong: {error}</Text>
+                                                                                                                                                                                      </View>
+                                                                                                                                                                                          );
+                                                                                                                                                                                            }
+
+                                                                                                                                                                                              return (
+                                                                                                                                                                                                  <View style={styles.container}>
+                                                                                                                                                                                                        <Text style={styles.title}>User List</Text>
+                                                                                                                                                                                                              <FlatList
+                                                                                                                                                                                                                      data={users}
+                                                                                                                                                                                                                              keyExtractor={(item) => item.id.toString()}
+                                                                                                                                                                                                                                      renderItem={({ item }) => (
+                                                                                                                                                                                                                                                <View style={styles.item}>
+                                                                                                                                                                                                                                                            <Text style={styles.name}>{item.name}</Text>
+                                                                                                                                                                                                                                                                        <Text>{item.email}</Text>
+                                                                                                                                                                                                                                                                                    <Text>{item.company.name}</Text>
+                                                                                                                                                                                                                                                                                              </View>
+                                                                                                                                                                                                                                                                                                      )}
+                                                                                                                                                                                                                                                                                                            />
+                                                                                                                                                                                                                                                                                                                </View>
+                                                                                                                                                                                                                                                                                                                  );
+                                                                                                                                                                                                                                                                                                                  }
+
+                                                                                                                                                                                                                                                                                                                  const styles = StyleSheet.create({
+                                                                                                                                                                                                                                                                                                                    container: { flex: 1, paddingTop: 60, paddingHorizontal: 16 },
+                                                                                                                                                                                                                                                                                                                      center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
+                                                                                                                                                                                                                                                                                                                        title: { fontSize: 22, fontWeight: 'bold', marginBottom: 12 },
+                                                                                                                                                                                                                                                                                                                          item: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#ccc' },
+                                                                                                                                                                                                                                                                                                                            name: { fontSize: 16, fontWeight: 'bold' },
+                                                                                                                                                                                                                                                                                                                            });
