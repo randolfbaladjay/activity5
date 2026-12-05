@@ -1,0 +1,1 @@
+heading: { fontSize: 28, fontWeight: 'bold', marginBottom: 16, color: '#2563eb', textAlign: 'center' },
