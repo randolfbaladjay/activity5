@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, FlatList, StyleSheet } from 'react-native';
+import { View, Text, TextInput, FlatList, ActivityIndicator, StyleSheet } from 'react-native';
 
 const API_URL = 'https://jsonplaceholder.typicode.com/users';
 
@@ -35,7 +35,7 @@ export default function App() {
                                                                                                                               if (loading) {
                                                                                                                                   return (
                                                                                                                                         <View style={styles.center}>
-                                                                                                                                                <Text style={styles.statusText}>Loading...</Text>
+                                                                                                                                                <ActivityIndicator size="large" color="#2563eb" />
                                                                                                                                                       </View>
                                                                                                                                                           );
                                                                                                                                                             }
