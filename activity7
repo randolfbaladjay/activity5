@@ -1,0 +1,157 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, TextInput, Button, FlatList, StyleSheet } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const STORAGE_KEY = '@todo_tasks';
+
+export default function App() {
+  const [tasks, setTasks] = useState([]);
+  const [text, setText] = useState('');
+  const [editingId, setEditingId] = useState(null); // null means we're adding
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [error, setError] = useState('');
+  const isSavingRef = useRef(false); // prevents two saves at the same time
+
+  // READ: load the saved list when the app first mounts
+  useEffect(() => {
+    const loadTasks = async () => {
+      try {
+        const json = await AsyncStorage.getItem(STORAGE_KEY);
+        if (json !== null) {
+          setTasks(JSON.parse(json)); // string -> array
+        }
+      } catch (e) {
+        setLoadFailed(true);
+        setError('Could not load your tasks. Please restart the app.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadTasks();
+  }, []);
+
+  // Save the list to storage first, then show it on screen
+  const saveTasks = async (newTasks) => {
+    if (isSavingRef.current) return false;
+    isSavingRef.current = true;
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(newTasks)); // array -> string
+      setTasks(newTasks);
+      setError('');
+      return true;
+    } catch (e) {
+      setError('Could not save your changes. Please try again.');
+      return false;
+    } finally {
+      isSavingRef.current = false;
+    }
+  };
+
+  const resetForm = () => {
+    setText('');
+    setEditingId(null);
+    setError('');
+  };
+
+  // CREATE and UPDATE
+  const handleSubmit = async () => {
+    const title = text.trim();
+    if (!title) {
+      setError('Task cannot be empty.');
+      return;
+    }
+
+    const newTasks =
+      editingId === null
+        ? [...tasks, { id: Date.now().toString(), title }]
+        : tasks.map((task) => (task.id === editingId ? { ...task, title } : task));
+
+    if (await saveTasks(newTasks)) {
+      resetForm();
+    }
+  };
+
+  const startEditing = (task) => {
+    setEditingId(task.id);
+    setText(task.title);
+    setError('');
+  };
+
+  // DELETE
+  const deleteTask = async (id) => {
+    const newTasks = tasks.filter((task) => task.id !== id);
+    if ((await saveTasks(newTasks)) && id === editingId) {
+      resetForm();
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <View style={styles.center}>
+        <Text>Loading...</Text>
+      </View>
+    );
+  }
+
+  // Don't allow changes after a failed load, so saved data isn't overwritten
+  if (loadFailed) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>{error}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.heading}>My To-Do List</Text>
+
+      <TextInput
+        style={styles.input}
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={handleSubmit}
+        placeholder="Enter a task"
+        placeholderTextColor="gray"
+      />
+
+      <Button title={editingId === null ? 'Add Task' : 'Save Changes'} onPress={handleSubmit} />
+
+      {editingId !== null && (
+        <View style={styles.cancel}>
+          <Button title="Cancel" color="gray" onPress={resetForm} />
+        </View>
+      )}
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <FlatList
+        data={tasks}
+        keyExtractor={(item) => item.id}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={<Text style={styles.empty}>No tasks yet.</Text>}
+        renderItem={({ item }) => (
+          <View style={styles.item}>
+            <Text style={styles.itemText}>{item.title}</Text>
+            <Button title="Edit" onPress={() => startEditing(item)} />
+            <Button title="Delete" color="#d32f2f" onPress={() => deleteTask(item.id)} />
+          </View>
+        )}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, paddingTop: 60, paddingHorizontal: 16, backgroundColor: '#fff' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
+  heading: { fontSize: 24, fontWeight: 'bold', marginBottom: 16, color: '#000' },
+  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, padding: 10, marginBottom: 10, color: '#000' },
+  cancel: { marginTop: 8 },
+  error: { color: 'red', marginTop: 8 },
+  empty: { textAlign: 'center', marginTop: 24, color: 'gray' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#ddd' },
+  itemText: { flex: 1, fontSize: 16, color: '#000' },
+});
