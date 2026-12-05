@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, FlatList, StyleSheet } from 'react-native';
+import { View, Text, TextInput, FlatList, StyleSheet } from 'react-native';
 
 const API_URL = 'https://jsonplaceholder.typicode.com/users';
 
@@ -7,6 +7,7 @@ export default function App() {
   const [users, setUsers] = useState([]); // fetched data
     const [loading, setLoading] = useState(true); // loading status
       const [error, setError] = useState(null); // error message
+      const [searchQuery, setSearchQuery] = useState('');
 
         useEffect(() => {
             // The effect callback can't be async itself, so define an async function inside it
@@ -47,11 +48,22 @@ export default function App() {
                                                                                                                                                                                           );
                                                                                                                                                                                             }
 
+                                                                                                                                                                                            const filteredUsers = users.filter((user) =>
+                                                                                                                                                                                                user.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
+                                                                                                                                                                                            );
+
                                                                                                                                                                                               return (
                                                                                                                                                                                                   <View style={styles.container}>
                                                                                                                                                                                                         <Text style={styles.title}>User List</Text>
+                                                                                                                                                                                                      <TextInput
+                                                                                                                                                                                                          style={styles.searchInput}
+                                                                                                                                                                                                          placeholder="Search users by name"
+                                                                                                                                                                                                          value={searchQuery}
+                                                                                                                                                                                                          onChangeText={setSearchQuery}
+                                                                                                                                                                                                          autoCapitalize="none"
+                                                                                                                                                                                                      />
                                                                                                                                                                                                               <FlatList
-                                                                                                                                                                                                                      data={users}
+                                                                                                                                                                                                                    data={filteredUsers}
                                                                                                                                                                                                                               keyExtractor={(item) => item.id.toString()}
                                                                                                                                                                                                                                       renderItem={({ item, index }) => (
                                                                                                                                                                                                                                                 <View style={[styles.item, index % 2 === 1 && styles.alternateItem]}>
@@ -67,6 +79,7 @@ export default function App() {
 
                                                                                                                                                                                                                                                                                                                   const styles = StyleSheet.create({
                                                                                                                                                                                                                                                                                                                     container: { flex: 1, paddingTop: 60, paddingHorizontal: 16, backgroundColor: '#f3f4f6' },
+                                                                                                                                                                                                                                                                                                                     searchInput: { backgroundColor: '#fff', borderColor: '#d1d5db', borderWidth: 1, borderRadius: 8, padding: 12, marginBottom: 12 },
                                                                                                                                                                                                                                                                                                                       center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16, backgroundColor: '#eff6ff' },
                                                                                                                                                                                                                                                                                                                          email: { color: '#6b7280' },
                                                                                                                                                                                                                                                                                                                          company: { color: '#2563eb' },
